@@ -1,0 +1,31 @@
+export {
+  ASSIGNMENTS,
+  STATIONS,
+  buildSequences,
+  COMMON_DEADLINE,
+  STORAGE_LIMIT,
+  MISSION_FUEL,
+  START_TIME,
+  moldLegMass,
+  type SequenceSpec,
+  type Assignment,
+  type StationKind,
+} from './model/scenario';
+export {
+  APP_GRID,
+  FINE_GRID,
+  searchSequence,
+  evaluateLeg,
+  verifyWithEngine,
+  diagnoseFastest,
+  fastestPlanChoice,
+  legsFromExecution,
+  type SearchResult,
+  type ChainExecution,
+  type PlanChoice,
+  type LegInput,
+  type EngineReplay,
+  type EngineOutcome,
+  type FastestDiagnosis,
+} from './lib/solve';
+export { ConnectPanel } from './ui/ConnectPanel';

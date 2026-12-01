@@ -5,6 +5,7 @@ import { FUEL_CAPACITY, PlanPanel } from '../features/maneuvers';
 import { OrbitPanel, port, portState } from '../features/orbits';
 import { OrdersPanel } from '../features/orders';
 import { ReplayPanel, sampleVoyage } from '../features/replay';
+import { ConnectPanel } from '../features/connect';
 import { useFreight } from './useFreight';
 
 export function App() {
@@ -35,6 +36,7 @@ export function App() {
           ship={frame} trail={trail} forecast={!voyage} />
         <PlanPanel order={session.order} plan={session.plan} forecast={forecast} locked={Boolean(flight)}
           onPlan={game.plan} onSuggest={game.suggest} onLaunch={game.launch} />
+        <ConnectPanel />
       </div>
       <aside className="column">
         <OrdersPanel active={session.order} port={session.ship.port} locked={Boolean(flight)}

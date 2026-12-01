@@ -1,0 +1,237 @@
+
+================================================================================================
+0. 场景台账（参数锚定 src 既有数值体系；飞行/耗油/港位全部走真实引擎）
+================================================================================================
+共同期限 D=200 T；用油上限 F=95 u（=FUEL_CAPACITY，T0 满油、任务中不补给）
+存放时限 sigma=24 T（完工后超期未取 => 作废）；时间单位与合同 duration/轨道周期一致
+快站 · 快加工/带夹具重件: 加工 34T；后段实重 18.5t（同规格组件 3.4t + 随件夹具 3.1t = 6.5t）
+慢站 · 慢加工/轻件: 加工 56T；后段实重 15.4t（同规格组件 3.4t（无夹具））
+模具腿船重 14.0t（模具 2.0t，送达即留在站）；空船 12.0t
+网格：APP_GRID wait 0..44 步2 × coast 18..92 步2（同 choosePlan 推荐搜索）；FINE_GRID 到滑杆范围
+港口港位： dawn 曙光 r72/P104/捕获R4.5/V2.4；jade 翡翠 r132/P162/R5/V2.7；ember 余烬 r184/P229/R6/V2.8
+
+================================================================================================
+1. 基准枚举 D=200, sigma=24, F=95：8 条停港次序的可兑现性
+================================================================================================
+
+[alpha-fastHeavy-stay] 原分派：快站@翡翠站 JADE，慢站@余烬港 EMBER
+  次序: dawn -> jade -> dawn
+  角色: 曙光港(起运/模具出库) ｜ 翡翠站(送模签收→开工 34T→候领→取件) ｜ 曙光港(联程单组装交付·签收)
+  可兑现=true  可行机动组合数=3138  临界期限 D_min(忽略D,守sigma)=98.0
+  最早交付方案: T_final=98.0  取件 T_pick=72.0  完工 T_ready=72.0  模具到站/开工 T=38.0  存放滞留=0.0T
+    总耗油=92.84u  到港余油=2.16u
+    - L0 送模具（模具签收→开工） | start=0.0 mass=14.0 | wait=0 coast=38 到=38.0 | 点火油耗 [32.17, 32.43] 合计=64.60 | 余油=30.40
+    - L3 候领取件→回母港签收 | start=72.0 mass=18.5 | wait=0 coast=26 到=98.0 | 点火油耗 [23.86, 4.38] 合计=28.24 | 余油=2.16
+  引擎回放核对: 全部段次交会成功并签收
+    · L0 送模具·开工触发: result=delivered endT=38.0 实重=12.0t 余油=30.40 | 事件: T0.0:转移点火 ; T38.0:交会制动 ; T38.0:交会 · 已卸货
+    · L3 重载取件·联程单签收: result=delivered endT=96.0 实重=12.0t 余油=6.54 | 事件: T72.0:转移点火 ; T96.0:交会 · 已卸货
+
+[alpha-fastHeavy-detour] 原分派：快站@翡翠站 JADE，慢站@余烬港 EMBER
+  次序: dawn -> jade -> ember -> jade -> dawn
+  角色: 曙光港(模具出库) ｜ 翡翠站(送模签收→开工) ｜ 余烬港(送「边站电芯换装」·签收) ｜ 翡翠站(返站·候领/取预留件，存放≤24T) ｜ 曙光港(联程单组装交付·签收)
+  可兑现=false  可行机动组合数=0  临界期限 D_min(忽略D,守sigma)=-
+
+[alpha-slowLight-stay] 原分派：快站@翡翠站 JADE，慢站@余烬港 EMBER
+  次序: dawn -> ember -> dawn
+  角色: 曙光港(起运/模具出库) ｜ 余烬港(送模签收→开工 56T→候领→取件) ｜ 曙光港(联程单组装交付·签收)
+  可兑现=false  可行机动组合数=0  临界期限 D_min(忽略D,守sigma)=218.0
+
+[alpha-slowLight-detour] 原分派：快站@翡翠站 JADE，慢站@余烬港 EMBER
+  次序: dawn -> ember -> dawn -> ember -> dawn
+  角色: 曙光港(模具出库) ｜ 余烬港(送模签收→开工) ｜ 曙光港(送「曙光阀组补货」·签收) ｜ 余烬港(返站·候领/取预留件，存放≤24T) ｜ 曙光港(联程单组装交付·签收)
+  可兑现=false  可行机动组合数=0  临界期限 D_min(忽略D,守sigma)=-
+
+[beta-fastHeavy-stay] 交换厂址：快站@余烬港 EMBER，慢站@翡翠站 JADE
+  次序: dawn -> ember -> dawn
+  角色: 曙光港(起运/模具出库) ｜ 余烬港(送模签收→开工 34T→候领→取件) ｜ 曙光港(联程单组装交付·签收)
+  可兑现=true  可行机动组合数=76  临界期限 D_min(忽略D,守sigma)=116.0
+  最早交付方案: T_final=116.0  取件 T_pick=78.0  完工 T_ready=78.0  模具到站/开工 T=44.0  存放滞留=0.0T
+    总耗油=94.34u  到港余油=0.66u
+    - L0 送模具（模具签收→开工） | start=0.0 mass=14.0 | wait=0 coast=44 到=44.0 | 点火油耗 [34.31, 31.09] 合计=65.41 | 余油=29.59
+    - L3 候领取件→回母港签收 | start=78.0 mass=18.5 | wait=0 coast=38 到=116.0 | 点火油耗 [28.10, 0.83] 合计=28.93 | 余油=0.66
+  引擎回放核对: 全部段次交会成功并签收
+    · L0 送模具·开工触发: result=delivered endT=44.0 实重=12.0t 余油=29.59 | 事件: T0.0:转移点火 ; T44.0:交会制动 ; T44.0:交会 · 已卸货
+    · L3 重载取件·联程单签收: result=delivered endT=112.0 实重=12.0t 余油=1.49 | 事件: T78.0:转移点火 ; T112.0:交会 · 已卸货
+
+[beta-fastHeavy-detour] 交换厂址：快站@余烬港 EMBER，慢站@翡翠站 JADE
+  次序: dawn -> ember -> dawn -> ember -> dawn
+  角色: 曙光港(模具出库) ｜ 余烬港(送模签收→开工) ｜ 曙光港(送「曙光阀组补货」·签收) ｜ 余烬港(返站·候领/取预留件，存放≤24T) ｜ 曙光港(联程单组装交付·签收)
+  可兑现=false  可行机动组合数=0  临界期限 D_min(忽略D,守sigma)=-
+
+[beta-slowLight-stay] 交换厂址：快站@余烬港 EMBER，慢站@翡翠站 JADE
+  次序: dawn -> jade -> dawn
+  角色: 曙光港(起运/模具出库) ｜ 翡翠站(送模签收→开工 56T→候领→取件) ｜ 曙光港(联程单组装交付·签收)
+  可兑现=true  可行机动组合数=169  临界期限 D_min(忽略D,守sigma)=110.0
+  最早交付方案: T_final=110.0  取件 T_pick=88.0  完工 T_ready=88.0  模具到站/开工 T=32.0  存放滞留=0.0T
+    总耗油=93.20u  到港余油=1.80u
+    - L0 送模具（模具签收→开工） | start=0.0 mass=14.0 | wait=0 coast=32 到=32.0 | 点火油耗 [34.36, 34.95] 合计=69.31 | 余油=25.69
+    - L3 候领取件→回母港签收 | start=88.0 mass=15.4 | wait=0 coast=22 到=110.0 | 点火油耗 [21.33, 2.56] 合计=23.89 | 余油=1.80
+  引擎回放核对: 全部段次交会成功并签收
+    · L0 送模具·开工触发: result=delivered endT=32.0 实重=12.0t 余油=25.69 | 事件: T0.0:转移点火 ; T32.0:交会制动 ; T32.0:交会 · 已卸货
+    · L3 重载取件·联程单签收: result=delivered endT=106.0 实重=12.0t 余油=4.36 | 事件: T88.0:转移点火 ; T106.0:交会 · 已卸货
+
+[beta-slowLight-detour] 交换厂址：快站@余烬港 EMBER，慢站@翡翠站 JADE
+  次序: dawn -> jade -> ember -> jade -> dawn
+  角色: 曙光港(模具出库) ｜ 翡翠站(送模签收→开工) ｜ 余烬港(送「边站电芯换装」·签收) ｜ 翡翠站(返站·候领/取预留件，存放≤24T) ｜ 曙光港(联程单组装交付·签收)
+  可兑现=false  可行机动组合数=0  临界期限 D_min(忽略D,守sigma)=-
+
+================================================================================================
+2. 期限/存放时限敏感性（可行 ? 与最早交付 T）
+================================================================================================
+sigma=12  fastHeavy/stay:98.0  fastHeavy/detour:X  slowLight/stay:218.0  slowLight/detour:X  fastHeavy/stay:116.0  fastHeavy/detour:X  slowLight/stay:110.0  slowLight/detour:X
+sigma=24  fastHeavy/stay:98.0  fastHeavy/detour:X  slowLight/stay:218.0  slowLight/detour:X  fastHeavy/stay:116.0  fastHeavy/detour:X  slowLight/stay:110.0  slowLight/detour:X
+sigma=36  fastHeavy/stay:98.0  fastHeavy/detour:X  slowLight/stay:218.0  slowLight/detour:X  fastHeavy/stay:116.0  fastHeavy/detour:X  slowLight/stay:110.0  slowLight/detour:X
+sigma=48  fastHeavy/stay:98.0  fastHeavy/detour:X  slowLight/stay:218.0  slowLight/detour:X  fastHeavy/stay:116.0  fastHeavy/detour:X  slowLight/stay:110.0  slowLight/detour:X
+（单元格为该存放时限下最早可兑现交付时刻；X=无油量/时序可行解；D 放宽到 1e5）
+
+================================================================================================
+3. 最快拿件画像（速度优先网格=每段 wait+coast 最小；真实引擎判定）
+================================================================================================
+
+[alpha-fastHeavy-stay] 网格=APP_GRID 理论完工 ready=52.0 理论取件 T_pick=52.0
+  计划段0: start=0.0 wait=0 coast=18 guidedBrake=true
+  计划段1: start=52.0 wait=0 coast=18 guidedBrake=true
+  引擎结论: L0 送模具·开工触发 → outOfFuel
+    · L0 送模具·开工触发: result=outOfFuel endT=18.0 实重=14.0t 余油=47.58
+      逐点火油耗=[47.42, 49.29] 合计=96.71 油量可行=false 缺口=1.71u
+      事件: T0.0[launch]转移点火 ; T18.0[miss]点火失败 · 燃料不足
+    · L3 重载取件·联程单签收: result=outOfFuel endT=70.0 实重=18.5t 余油=13.49
+      逐点火油耗=[34.09, 31.60] 合计=65.69 油量可行=false 缺口=18.12u
+      事件: T52.0[launch]转移点火 ; T70.0[miss]点火失败 · 燃料不足
+
+[alpha-fastHeavy-stay] 网格=FINE_GRID 理论完工 ready=46.0 理论取件 T_pick=46.0
+  计划段0: start=0.0 wait=0 coast=12 guidedBrake=true
+  计划段1: start=46.0 wait=0 coast=12 guidedBrake=true
+  引擎结论: L0 送模具·开工触发 → outOfFuel
+    · L0 送模具·开工触发: result=outOfFuel endT=12.0 实重=14.0t 余油=29.38
+      逐点火油耗=[65.62, 68.13] 合计=133.75 油量可行=false 缺口=38.75u
+      事件: T0.0[launch]转移点火 ; T12.0[miss]点火失败 · 燃料不足
+    · L3 重载取件·联程单签收: result=outOfFuel endT=46.0 实重=18.5t 余油=29.38
+      逐点火油耗=[54.82] 合计=54.82 油量可行=false 缺口=25.44u
+      事件: T46.0[miss]点火失败 · 燃料不足
+
+[alpha-fastHeavy-detour] 网格=APP_GRID 理论完工 ready=52.0 理论取件 T_pick=54.0
+  计划段0: start=0.0 wait=0 coast=18 guidedBrake=true
+  计划段1: start=18.0 wait=0 coast=18 guidedBrake=true
+  计划段2: start=36.0 wait=0 coast=18 guidedBrake=true
+  计划段3: start=54.0 wait=0 coast=18 guidedBrake=true
+  引擎结论: L0 送模具·开工触发 → outOfFuel
+    · L0 送模具·开工触发: result=outOfFuel endT=18.0 实重=14.0t 余油=47.58
+      逐点火油耗=[47.42, 49.29] 合计=96.71 油量可行=false 缺口=1.71u
+      事件: T0.0[launch]转移点火 ; T18.0[miss]点火失败 · 燃料不足
+    · L1 中途货单签收: result=outOfFuel endT=18.0 实重=16.6t 余油=47.58
+      逐点火油耗=[49.68] 合计=49.68 油量可行=false 缺口=2.10u
+      事件: T18.0[miss]点火失败 · 燃料不足
+    · L2 空船返站候领: result=outOfFuel endT=54.0 实重=12.0t 余油=18.98
+      逐点火油耗=[28.59, 30.84] 合计=59.43 油量可行=false 缺口=11.86u
+      事件: T36.0[launch]转移点火 ; T54.0[miss]点火失败 · 燃料不足
+    · L3 重载取件·联程单签收: result=outOfFuel endT=54.0 实重=18.5t 余油=18.98
+      逐点火油耗=[33.28] 合计=33.28 油量可行=false 缺口=14.30u
+      事件: T54.0[miss]点火失败 · 燃料不足
+
+[alpha-fastHeavy-detour] 网格=FINE_GRID 理论完工 ready=46.0 理论取件 T_pick=46.0
+  计划段0: start=0.0 wait=0 coast=12 guidedBrake=true
+  计划段1: start=12.0 wait=0 coast=12 guidedBrake=true
+  计划段2: start=24.0 wait=0 coast=12 guidedBrake=true
+  计划段3: start=46.0 wait=0 coast=12 guidedBrake=true
+  引擎结论: L0 送模具·开工触发 → outOfFuel
+    · L0 送模具·开工触发: result=outOfFuel endT=12.0 实重=14.0t 余油=29.38
+      逐点火油耗=[65.62, 68.13] 合计=133.75 油量可行=false 缺口=38.75u
+      事件: T0.0[launch]转移点火 ; T12.0[miss]点火失败 · 燃料不足
+    · L1 中途货单签收: result=outOfFuel endT=12.0 实重=16.6t 余油=29.38
+      逐点火油耗=[76.13] 合计=76.13 油量可行=false 缺口=46.75u
+      事件: T12.0[miss]点火失败 · 燃料不足
+    · L2 空船返站候领: result=outOfFuel endT=24.0 实重=12.0t 余油=29.38
+      逐点火油耗=[49.07] 合计=49.07 油量可行=false 缺口=19.69u
+      事件: T24.0[miss]点火失败 · 燃料不足
+    · L3 重载取件·联程单签收: result=outOfFuel endT=46.0 实重=18.5t 余油=29.38
+      逐点火油耗=[54.82] 合计=54.82 油量可行=false 缺口=25.44u
+      事件: T46.0[miss]点火失败 · 燃料不足
+
+[beta-fastHeavy-stay] 网格=APP_GRID 理论完工 ready=52.0 理论取件 T_pick=52.0
+  计划段0: start=0.0 wait=0 coast=18 guidedBrake=true
+  计划段1: start=52.0 wait=0 coast=18 guidedBrake=true
+  引擎结论: L0 送模具·开工触发 → outOfFuel
+    · L0 送模具·开工触发: result=outOfFuel endT=18.0 实重=14.0t 余油=30.01
+      逐点火油耗=[64.99, 60.20] 合计=125.19 油量可行=false 缺口=30.19u
+      事件: T0.0[launch]转移点火 ; T18.0[miss]点火失败 · 燃料不足
+    · L3 重载取件·联程单签收: result=outOfFuel endT=52.0 实重=18.5t 余油=30.01
+      逐点火油耗=[61.06] 合计=61.06 油量可行=false 缺口=31.05u
+      事件: T52.0[miss]点火失败 · 燃料不足
+
+[beta-fastHeavy-stay] 网格=FINE_GRID 理论完工 ready=46.0 理论取件 T_pick=46.0
+  计划段0: start=0.0 wait=0 coast=12 guidedBrake=true
+  计划段1: start=46.0 wait=0 coast=12 guidedBrake=true
+  引擎结论: L0 送模具·开工触发 → outOfFuel
+    · L0 送模具·开工触发: result=outOfFuel endT=12.0 实重=14.0t 余油=3.53
+      逐点火油耗=[91.47, 86.71] 合计=178.18 油量可行=false 缺口=83.18u
+      事件: T0.0[launch]转移点火 ; T12.0[miss]点火失败 · 燃料不足
+    · L3 重载取件·联程单签收: result=outOfFuel endT=46.0 实重=18.5t 余油=3.53
+      逐点火油耗=[99.27] 合计=99.27 油量可行=false 缺口=95.74u
+      事件: T46.0[miss]点火失败 · 燃料不足
+
+[beta-fastHeavy-detour] 网格=APP_GRID 理论完工 ready=52.0 理论取件 T_pick=54.0
+  计划段0: start=0.0 wait=0 coast=18 guidedBrake=true
+  计划段1: start=18.0 wait=0 coast=18 guidedBrake=true
+  计划段2: start=36.0 wait=0 coast=18 guidedBrake=true
+  计划段3: start=54.0 wait=0 coast=18 guidedBrake=true
+  引擎结论: L0 送模具·开工触发 → outOfFuel
+    · L0 送模具·开工触发: result=outOfFuel endT=18.0 实重=14.0t 余油=30.01
+      逐点火油耗=[64.99, 60.20] 合计=125.19 油量可行=false 缺口=30.19u
+      事件: T0.0[launch]转移点火 ; T18.0[miss]点火失败 · 燃料不足
+    · L1 中途货单签收: result=outOfFuel endT=18.0 实重=17.2t 余油=30.01
+      逐点火油耗=[73.92] 合计=73.92 油量可行=false 缺口=43.91u
+      事件: T18.0[miss]点火失败 · 燃料不足
+    · L2 空船返站候领: result=outOfFuel endT=36.0 实重=12.0t 余油=30.01
+      逐点火油耗=[50.64] 合计=50.64 油量可行=false 缺口=20.63u
+      事件: T36.0[miss]点火失败 · 燃料不足
+    · L3 重载取件·联程单签收: result=outOfFuel endT=54.0 实重=18.5t 余油=30.01
+      逐点火油耗=[59.66] 合计=59.66 油量可行=false 缺口=29.65u
+      事件: T54.0[miss]点火失败 · 燃料不足
+
+[beta-fastHeavy-detour] 网格=FINE_GRID 理论完工 ready=46.0 理论取件 T_pick=46.0
+  计划段0: start=0.0 wait=0 coast=12 guidedBrake=true
+  计划段1: start=12.0 wait=0 coast=12 guidedBrake=true
+  计划段2: start=24.0 wait=0 coast=12 guidedBrake=true
+  计划段3: start=46.0 wait=0 coast=12 guidedBrake=true
+  引擎结论: L0 送模具·开工触发 → outOfFuel
+    · L0 送模具·开工触发: result=outOfFuel endT=12.0 实重=14.0t 余油=3.53
+      逐点火油耗=[91.47, 86.71] 合计=178.18 油量可行=false 缺口=83.18u
+      事件: T0.0[launch]转移点火 ; T12.0[miss]点火失败 · 燃料不足
+    · L1 中途货单签收: result=outOfFuel endT=12.0 实重=17.2t 余油=3.53
+      逐点火油耗=[109.96] 合计=109.96 油量可行=false 缺口=106.43u
+      事件: T12.0[miss]点火失败 · 燃料不足
+    · L2 空船返站候领: result=outOfFuel endT=24.0 实重=12.0t 余油=3.53
+      逐点火油耗=[77.01] 合计=77.01 油量可行=false 缺口=73.48u
+      事件: T24.0[miss]点火失败 · 燃料不足
+    · L3 重载取件·联程单签收: result=outOfFuel endT=46.0 实重=18.5t 余油=3.53
+      逐点火油耗=[99.27] 合计=99.27 油量可行=false 缺口=95.74u
+      事件: T46.0[miss]点火失败 · 燃料不足
+
+================================================================================================
+4. 「错过港位」复现：最快 F 直取链后段关闭交会制动（压缩剖面下相对速度超出捕获门）
+================================================================================================
+
+[alpha-fastHeavy-stay] 后段 jade->dawn 计划 wait=0 coast=18（unguided）
+  · L0 送模具·开工触发: result=outOfFuel endT=18.0 余油=47.58
+    事件: T0.0[launch]转移点火 ; T18.0[miss]点火失败 · 燃料不足
+  · L3 重载取件·联程单签收: result=missed endT=82.0 余油=13.49
+    事件: T52.0[launch]转移点火 ; T82.0[miss]错过交会 · 拖船返航
+  对照(带制动): 后段 result=outOfFuel endT=70.0 余油=13.49；事件=转移点火;点火失败 · 燃料不足
+
+[beta-fastHeavy-stay] 后段 ember->dawn 计划 wait=0 coast=18（unguided）
+  · L0 送模具·开工触发: result=outOfFuel endT=18.0 余油=30.01
+    事件: T0.0[launch]转移点火 ; T18.0[miss]点火失败 · 燃料不足
+  · L3 重载取件·联程单签收: result=outOfFuel endT=52.0 余油=30.01
+    事件: T52.0[miss]点火失败 · 燃料不足
+  对照(带制动): 后段 result=outOfFuel endT=52.0 余油=30.01；事件=点火失败 · 燃料不足
+
+================================================================================================
+5. 补给缓解（应用内「补给」：停靠耗时 +6T、油复位 95）对绕行链的影响
+================================================================================================
+[alpha-fastHeavy-detour] 基准无可行解
+[alpha-slowLight-detour] 基准无可行解
+[beta-fastHeavy-detour] 基准无可行解
+[beta-slowLight-detour] 基准无可行解
+
+DONE
